@@ -5,7 +5,7 @@ window.APP = true;
 (function () {
   var SB_URL = "https://mcunapjixjgvwlsdpcjo.supabase.co";
   var SB_KEY = "sb_publishable_GjNz-3rFxHtOK4DnlZ4o_A_TK7fIQFQ"; // chave pública: a segurança está nas regras do banco
-  var K_SES = "sb_ses", K_UID = "app_uid";
+  var K_SES = "sb_ses", K_UID = "app_uid", K_VIS = "app_visita";
   /* Páginas públicas do app (GitHub Pages): confirmação de e-mail, nova senha, privacidade e exclusão de conta. */
   var PAGINAS = "https://dionata2012-code.github.io/de-olho-no-carrinho-site";
   var SES = null;
@@ -16,6 +16,9 @@ window.APP = true;
   try { SES = JSON.parse(lsGet(K_SES) || "null"); } catch (e) { SES = null; }
   if (SES && !(SES.user && SES.user.id && SES.refresh_token)) SES = null;
   window.APP_EMAIL = SES && SES.user ? SES.user.email : "";
+  /* Sem conta: a pessoa tocou em "Ver como funciona, sem criar conta". As notas ficam só neste celular e nada vai para o servidor. */
+  if (SES) lsDel(K_VIS);
+  window.APP_VISITA = !SES && lsGet(K_VIS) === "1";
 
   function guardar(s) {
     SES = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || (Math.floor(Date.now() / 1000) + (s.expires_in || 3600)), user: { id: s.user.id, email: s.user.email } };
@@ -85,7 +88,7 @@ window.APP = true;
   };
   var ESPERA = null;
   var user = {
-    id: function () { if (SES) return Promise.resolve(SES.user.id); mostrarLogin(); if (!ESPERA) ESPERA = new Promise(function () {}); return ESPERA; },
+    id: function () { if (SES) return Promise.resolve(SES.user.id); if (window.APP_VISITA) return Promise.resolve(null); mostrarLogin(); if (!ESPERA) ESPERA = new Promise(function () {}); return ESPERA; },
     isOwner: function () { return Promise.resolve(true); },
     can: function () { return Promise.resolve(true); }
   };
@@ -140,6 +143,13 @@ window.APP = true;
     location.reload();
   }
   window.appSair = function () { sair(false); };
+  /* Sair do uso sem conta para criar conta ou entrar. As notas de verdade cadastradas aqui vão junto para a conta; as de exemplo e os ajustes, não. */
+  window.appVisitaSair = function () {
+    try { var L = JSON.parse(lsGet("mn_v3") || "[]").filter(function (n) { return n && !n.demo; }); lsSet("mn_v3", JSON.stringify(L)); } catch (e) { lsDel("mn_v3"); }
+    ["mn_cfg", "mn_del", "mn_fam"].forEach(lsDel);
+    lsDel(K_VIS); lsDel("app_visita_ex"); lsSet("app_visita_leva", "1");
+    location.reload();
+  };
   /* Excluir a conta: o banco apaga a pessoa e, junto, todas as notas e a configuração dela. */
   window.appExcluirConta = async function () {
     await rest("POST", "rpc/excluir_minha_conta", {});
@@ -166,6 +176,7 @@ window.APP = true;
       (MODO == "entrar" ? '<button type="button" class="link" id="lg_esq" style="align-self:center">Esqueci a senha</button>' : '') +
       (MODO == "senha" ? '<button type="button" class="link" id="lg_volta" style="align-self:center">Voltar para Entrar</button>' : '') +
       '<div id="lg_msg" role="status">' + (aviso ? '<div class="status warn">' + aviso + '</div>' : '') + '</div></div>' +
+      (MODO == "senha" ? '' : '<button type="button" class="btn line" id="lg_vis">Ver como funciona, sem criar conta</button><p class="soft small" style="text-align:center;margin-top:-4px">Abre com notas de exemplo. O que você fizer fica só neste celular.</p>') +
       '<p class="soft small" style="text-align:center">Suas notas ficam na sua conta e só você vê. <a href="' + PAGINAS + '/privacidade.html" style="color:var(--acc);font-weight:700">Política de privacidade</a></p></div>';
   }
   function msgLogin(t, k) { var e = el("lg_msg"); if (e) e.innerHTML = t ? '<div class="status ' + (k || "") + '">' + (k == "busy" ? '<span class="spin" aria-hidden="true"></span>' : '') + t + '</div>' : ""; }
@@ -204,7 +215,8 @@ window.APP = true;
       if (!j.access_token) { el("lg_ok").removeAttribute("aria-disabled"); MODO = "entrar"; desenhar(); el("lg_m").value = m; msgLogin("Conta criada. Abra o e-mail que você recebeu e toque no link para confirmar. Depois volte aqui e toque em Entrar.", "ok"); return; }
       var antes = lsGet(K_UID);
       guardar(j);
-      if (antes !== SES.user.id) limparLocal();
+      var leva = lsGet("app_visita_leva") === "1"; lsDel("app_visita_leva");
+      if (antes !== SES.user.id && !(leva && !antes)) limparLocal(); /* vindo do uso sem conta, as notas de verdade sobem para a conta nova */
       lsSet(K_UID, SES.user.id);
       msgLogin("Pronto! Abrindo…", "ok");
       location.reload();
@@ -217,6 +229,7 @@ window.APP = true;
     if (el("lg_esq")) el("lg_esq").onclick = function () { var v = el("lg_m").value; MODO = "senha"; desenhar(); el("lg_m").value = v; el("lg_m").focus(); };
     if (el("lg_volta")) el("lg_volta").onclick = function () { var v = el("lg_m").value; MODO = "entrar"; desenhar(); el("lg_m").value = v; };
     el("lg_ok").onclick = enviar;
+    if (el("lg_vis")) el("lg_vis").onclick = function () { limparLocal(); lsSet(K_VIS, "1"); lsSet("app_visita_ex", "1"); location.reload(); };
     ["lg_m", "lg_s", "lg_s2"].forEach(function (k) { var x = el(k); if (x) x.addEventListener("keydown", function (ev) { if (ev.key == "Enter") { ev.preventDefault(); enviar(); } }); });
   }
   function mostrarLogin() {

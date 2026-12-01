@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-k21I3ElgFZgUNjsFMudK2rg/6+GULFMTMSsF6/BVTbg=' 'sha256-ekDfmkIIbdt9ORXGcSwXBBqrp5+lWPzzcjVdduxp+vo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://mcunapjixjgvwlsdpcjo.supabase.co https://brasilapi.com.br https://world.openfoodfacts.org https://world.openproductsfacts.org https://world.openbeautyfacts.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-k21I3ElgFZgUNjsFMudK2rg/6+GULFMTMSsF6/BVTbg=' 'sha256-zBwr886I9xQuCiAdIpQbrPlyJdZEQKZrXt/lDNSwUR8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://mcunapjixjgvwlsdpcjo.supabase.co https://brasilapi.com.br https://world.openfoodfacts.org https://world.openproductsfacts.org https://world.openbeautyfacts.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
@@ -278,7 +278,7 @@ summary{cursor:pointer;list-style:none}
 <button type="button" id="n_l" data-act="tab" data-v="l"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span>Lista</button>
 </div></nav>
 
-<script src="app-pre.js?v=54008590"></script>
+<script src="app-pre.js?v=b8647d4e"></script>
 <script>
 var KEY="mn_v3",KEY_CFG="mn_cfg";
 var CO=["#1d4ed8","#c0266a","#c26a00","#0b8585","#6d28d9","#4d7c0f","#0a7347","#b91c1c"];
@@ -1671,7 +1671,7 @@ function render(){comp();conqCheck();cabecalho();
 var dcb0=document.getElementById("n_dc");if(dcb0)dcb0.setAttribute("aria-pressed",String(V=="dc"));
 document.getElementById("app").innerHTML=({qz:vqz,ct:vct,vt:vvt,lc:vlc,dc:vdc,inf:vinf,rp:vrp,ec:vec,cq:vcq,cfg:vcfg,m:vm,n:vn,nd:vnd,p:vp,pd:vpd,cm:vcm,cmd:vcmd,bc:vbc,gm:vgm,l:vl,new:vnew})[V]();
 if(V=="new"&&MODE=="foto")checkAI();navRotulo()}
-function empty(t){return'<div class="card"><h2>'+t+'</h2><p class="soft">Cadastre a primeira nota de compra para começar. Dá para usar '+(window.APP?'o QR code da nota, o PDF da consulta':'a foto do cupom, a chave de acesso')+' ou digitar os itens.</p><button type="button" class="btn" data-act="tab" data-v="new">Cadastrar nota</button>'+(window.APP?'<button type="button" class="btn line" data-act="demo">Ver como funciona, com notas de exemplo</button><p class="soft small">Conta: '+esc(window.APP_EMAIL||'')+'</p><button type="button" class="btn line" data-act="sair">Sair da conta</button><button type="button" class="btn danger" data-act="excluirconta">Excluir minha conta</button>'+(window.appRodape?appRodape():'')+'':'')+'</div>'}
+function empty(t){return'<div class="card"><h2>'+t+'</h2><p class="soft">Cadastre a primeira nota de compra para começar. Dá para usar '+(window.APP?'o QR code da nota, o PDF da consulta':'a foto do cupom, a chave de acesso')+' ou digitar os itens.</p><button type="button" class="btn" data-act="tab" data-v="new">Cadastrar nota</button>'+(window.APP?(window.APP_VISITA?'<button type="button" class="btn line" data-act="demo">Ver como funciona, com notas de exemplo</button><button type="button" class="btn line" data-act="visitaconta">Criar conta ou entrar</button>':'<button type="button" class="btn line" data-act="demo">Ver como funciona, com notas de exemplo</button><p class="soft small">Conta: '+esc(window.APP_EMAIL||'')+'</p><button type="button" class="btn line" data-act="sair">Sair da conta</button><button type="button" class="btn danger" data-act="excluirconta">Excluir minha conta</button>')+(window.appRodape?appRodape():'')+'':'')+'</div>'}
 
 /* ---------- Mercados ---------- */
 /* ---------- Aba Mercados mais limpa ----------
@@ -1693,7 +1693,7 @@ h+='<div class="card"><h3 style="margin:0">Você</h3>'+(PFE?'<div class="ed"><la
 h+='<div class="card"><h3 style="margin:0">Aparência</h3><div class="seg" role="group" aria-label="Tema">'+[["claro","Claro"],["escuro","Escuro"],["auto","Automático"]].map(function(x){return'<button type="button" aria-pressed="'+(TEMA===x[0])+'" data-act="tema" data-t="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div><p class="soft small">Automático segue o tema do celular. Fica guardado neste aparelho.</p></div>';
 h+=ucCard();
 h+=window.appFamCard?appFamCard():"";
-h+='<div class="card"><h3 style="margin:0">Seus dados</h3>'+'<p class="soft">'+(DB?(window.APP?'As notas ficam salvas na sua conta ('+esc(window.APP_EMAIL||'')+') e aparecem em qualquer celular em que você entrar com ela.':'As notas ficam salvas na sua conta Claude e aparecem em qualquer aparelho em que você abrir este link.'):GUEST?'Você abriu o site pelo link de outra pessoa: aqui as notas ficam salvas só neste aparelho. Baixe a planilha de vez em quando para não perder.':'As notas ficam salvas só neste aparelho. Baixe a planilha de vez em quando para não perder.')+'</p><button type="button" class="btn line" data-act="csv">Baixar planilha (CSV)</button><p class="soft small" id="cm" role="status"></p>'+(window.APP?'<button type="button" class="btn line" data-act="sair">Sair da conta</button><button type="button" class="btn danger" data-act="excluirconta">Excluir minha conta</button>'+(window.appRodape?appRodape():'')+'':'');
+h+='<div class="card"><h3 style="margin:0">Seus dados</h3>'+'<p class="soft">'+(window.APP_VISITA?'Você está usando o app sem conta: as notas ficam só neste celular. Crie uma conta para guardar e ver em outro aparelho.':DB?(window.APP?'As notas ficam salvas na sua conta ('+esc(window.APP_EMAIL||'')+') e aparecem em qualquer celular em que você entrar com ela.':'As notas ficam salvas na sua conta Claude e aparecem em qualquer aparelho em que você abrir este link.'):GUEST?'Você abriu o site pelo link de outra pessoa: aqui as notas ficam salvas só neste aparelho. Baixe a planilha de vez em quando para não perder.':'As notas ficam salvas só neste aparelho. Baixe a planilha de vez em quando para não perder.')+'</p><button type="button" class="btn line" data-act="csv">Baixar planilha (CSV)</button><p class="soft small" id="cm" role="status"></p>'+(window.APP?(window.APP_VISITA?'<button type="button" class="btn line" data-act="visitaconta">Criar conta ou entrar</button>':'<button type="button" class="btn line" data-act="sair">Sair da conta</button><button type="button" class="btn danger" data-act="excluirconta">Excluir minha conta</button>')+(window.appRodape?appRodape():'')+'':'');
 h+=CONF=="wipe"?'<p><b>Apagar as '+N.length+' notas salvas?</b> Isso não pode ser desfeito.</p><div class="btns"><button type="button" class="btn danger solid" data-act="wipe2">Apagar tudo</button><button type="button" class="btn line" data-act="noconf">Cancelar</button></div>':'<button type="button" class="btn danger" data-act="wipe">Apagar todas as notas</button>';
 
 h+='</div>';
@@ -2703,7 +2703,7 @@ if(ev.key=="Enter"&&b.id=="pfn"){ev.preventDefault();var ps=document.querySelect
 if(ev.key=="Enter"&&b.id=="lq"){ev.preventDefault();var f=document.querySelector("#ls [data-act]");if(f)f.click()}});
 document.documentElement.lang="pt-BR";repair();render();initDb();
 </script>
-<script src="app-post.js?v=f4c45d49"></script>
+<script src="app-post.js?v=447c4675"></script>
 
 <style>
 /* Só no app: sem o botão do Claude, e a tela de entrada por cima de tudo. */

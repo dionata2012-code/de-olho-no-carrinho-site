@@ -165,6 +165,7 @@
     var h = '<div class="card"><h2 style="margin:0">Por que os preços mudam</h2><p class="soft small">Resumo semanal feito pelo Claude com boletins da Conab, da CeasaMinas e pesquisas de preço de BH. ' + (s ? 'Semana de ' + dl(s) + '. ' : '') + 'A tendência é a dos boletins e não garante o preço no seu mercado.</p></div>';
     if (window.descLista) h = descLista() + h; /* Suas descobertas (uma por semana, das notas da pessoa) */
     if (!L.length) {
+      if (window.APP_VISITA) return h + '<div class="card"><p class="soft">As notícias de preços chegam toda segunda-feira para quem tem conta.</p><button type="button" class="btn sm line" data-act="visitaconta">Criar conta ou entrar</button></div>';
       if (NTLOAD) return h + '<div class="status"><span class="spin" aria-hidden="true"></span>Carregando notícias…</div>';
       return h + '<div class="card"><p class="soft">Ainda não há notícias aqui. Elas chegam toda segunda-feira de manhã. Confira se o celular está com internet.</p><button type="button" class="btn sm line" data-act="ntrec">Tentar de novo</button></div>';
     }
@@ -238,6 +239,10 @@
   var VER = "", COD = 0, NOVA = null, K_VF = "mn_ver_fechado", DEMO = false;
   try { VER = window.Android && Android.versao ? String(Android.versao()) : ""; } catch (e) { VER = ""; }
   COD = parseInt(VER.split(".").pop(), 10) || 0;
+  /* Instalado pela Play Store: quem atualiza é a própria loja (a regra da loja não deixa o app baixar versão por fora). */
+  var LOJA = false;
+  try { LOJA = !!(window.Android && Android.instalador && String(Android.instalador()) === "com.android.vending"); } catch (e) { LOJA = false; }
+  window.APP_LOJA = LOJA;
   function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -250,7 +255,7 @@
 
   /* Aviso de versão nova: compara a versão instalada com a da tabela app_versao. */
   function checarVersao() {
-    if (!COD || !window.appUltimaVersao) return;
+    if (!COD || LOJA || !window.appUltimaVersao) return;
     appUltimaVersao().then(function (r) {
       if (r && +r.codigo > COD) { NOVA = r; if (V === "m") render(); }
     }, function () {});
@@ -295,25 +300,35 @@
     });
     return out;
   }
-  function sairDemo() { DEMO = false; N = N.filter(function (n) { return !n.demo; }); sv(); }
+  function sairDemo() { DEMO = false; N = N.filter(function (n) { return !n.demo; }); sv(); if (window.APP_VISITA) try { localStorage.removeItem("app_visita_ex"); } catch (e) {} }
   var persist0 = persist; persist = function (n, keep) { if (n && n.demo) { sv(); return; } return persist0(n, keep); };
   var unpersist0 = unpersist; unpersist = function (id) { if (/^demo\d+$/.test(String(id))) { sv(); return; } return unpersist0(id); };
   var saveCfg0 = saveCfg; saveCfg = function () { if (DEMO) return; return saveCfg0(); };
+
+  /* Sem conta (botão "Ver como funciona, sem criar conta" da tela de entrada): tudo fica só neste celular.
+     Na primeira vez, as notas de exemplo já entram; depois a pessoa pode cadastrar notas de verdade, que também ficam só aqui. */
+  var VIS = !!window.APP_VISITA;
+  if (VIS) {
+    /* As notas de exemplo não ficam guardadas (o site as tira ao abrir): voltam a cada abertura até a pessoa tirá-las. */
+    if (lsG("app_visita_ex") === "1") { N = N.filter(function (n) { return !n.demo; }).concat(notasDemo()); DEMO = true; }
+  }
 
   var render1 = render;
   render = function () {
     if (DEMO && !N.some(function (n) { return n.demo; })) DEMO = false;
     render1();
     var a = document.getElementById("app");
-    if (DEMO && a) a.insertAdjacentHTML("afterbegin", '<div class="status warn">Modo demonstração: são notas de exemplo, de mercados fictícios. Nada é salvo na sua conta. <button type="button" class="link" data-act="demosair">Sair do modo demonstração</button></div>');
+    if (VIS && a) a.insertAdjacentHTML("afterbegin", '<div class="status warn">Você está usando o app sem conta. ' + (DEMO ? 'As notas são de exemplo, de mercados fictícios. ' : '') + 'Nada sai deste celular. <button type="button" class="link" data-act="visitaconta">Criar conta ou entrar</button>' + (DEMO ? ' · <button type="button" class="link" data-act="demosair">Tirar as notas de exemplo</button>' : '') + '</div>');
+    else if (DEMO && a) a.insertAdjacentHTML("afterbegin", '<div class="status warn">Modo demonstração: são notas de exemplo, de mercados fictícios. Nada é salvo na sua conta. <button type="button" class="link" data-act="demosair">Sair do modo demonstração</button></div>');
   };
 
   /* Em captura: roda antes do clique do site (para sair do modo demonstração antes de abrir Nova nota). */
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-act]"); if (!b) return;
     var a = b.getAttribute("data-act");
-    if (a === "demo") { ev.stopPropagation(); DEMO = true; N = N.filter(function (n) { return !n.demo; }).concat(notasDemo()); go("m"); toast("Notas de exemplo carregadas. Explore as abas à vontade."); }
-    else if (a === "demosair") { ev.stopPropagation(); sairDemo(); go("m"); toast("Modo demonstração encerrado."); }
+    if (a === "demo") { ev.stopPropagation(); if (VIS) lsS("app_visita_ex", "1"); DEMO = true; N = N.filter(function (n) { return !n.demo; }).concat(notasDemo()); go("m"); toast("Notas de exemplo carregadas. Explore as abas à vontade."); }
+    else if (a === "demosair") { ev.stopPropagation(); sairDemo(); go("m"); toast(VIS ? "Notas de exemplo retiradas." : "Modo demonstração encerrado."); }
+    else if (a === "visitaconta") { ev.stopPropagation(); if (window.appVisitaSair) appVisitaSair(); }
     else if (a === "verfecha") { ev.stopPropagation(); if (NOVA) lsS(K_VF, String(NOVA.codigo)); render(); }
     else if (DEMO && a === "tab" && b.getAttribute("data-v") === "new") { sairDemo(); toast("Modo demonstração encerrado. Agora é a sua nota de verdade."); }
   }, true);
@@ -372,6 +387,7 @@
   function msgHtml() { return FMSG ? '<div class="status' + (FMSG.k ? " " + FMSG.k : "") + '" role="status">' + esc(FMSG.t) + '</div>' : ''; }
   function card() {
     var h = '<div class="card" id="fam"><h3 style="margin:0">Família</h3>';
+    if (window.APP_VISITA) return h + '<p class="soft">O grupo da família precisa de uma conta, porque os preços passam pelo servidor.</p><button type="button" class="btn sm line" data-act="visitaconta">Criar conta ou entrar</button></div>';
     if (demo()) return h + '<p class="soft">Saia do modo demonstração para usar o grupo da família.</p></div>';
     if (FI === undefined) return h + '<p class="soft">Carregando…</p></div>';
     if (!FI) {
@@ -731,6 +747,7 @@
   var vc = vcfg;
   vcfg = function () {
     var h = vc(), i = h.indexOf('<div class="card"><h3 style="margin:0">Seus dados</h3>'), n = appCodigosPares().length;
+    if (window.APP_VISITA) return h; /* sem conta não há o que compartilhar */
     var q = '<div class="card"><h3 style="margin:0">Códigos de barras</h3><button type="button" class="swl" role="switch" aria-checked="' + ligado() + '" data-act="codtg"><span><b>Compartilhar meus códigos de barras</b><br><span class="soft small">Ajuda outras pessoas a achar o nome do produto pelo código. Vão só o código e o nome do produto na nota (' + n + ' agora), sem mercado, preço, data nem quem mandou. Desligar apaga o que você mandou.</span></span><span class="sw0" aria-hidden="true"><i></i></span></button></div>';
     return i >= 0 ? h.slice(0, i) + q + h.slice(i) : h + q;
   };
