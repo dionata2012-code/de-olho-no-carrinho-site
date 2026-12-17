@@ -132,7 +132,9 @@ window.APP = true;
   window.appCodigos = {
     enviar: function (lista) { return rpc("codigos_enviar", { p: lista }); },
     buscar: function (e) { return rpc("codigo_buscar", { p_ean: e }); },
-    apagar: function () { return rpc("codigos_apagar_meus"); }
+    apagar: function () { return rpc("codigos_apagar_meus"); },
+    /* Tira só alguns códigos (os que a pessoa desligou no app por estarem no produto errado). */
+    tirar: function (lista) { return rpc("codigos_tirar", { p: lista }); }
   };
   window.appUid = function () { return SES && SES.user ? SES.user.id : ""; };
   window.claude = { use: function (n) { return Promise.resolve({ db: db, user: user, downloads: downloads }[n] || null); } };
@@ -161,6 +163,19 @@ window.APP = true;
 
   /* Tela de entrada: e-mail e senha. Criar conta, entrar e recuperar a senha na mesma tela. */
   var MODO = "entrar";
+  /* Olhinho para ver a senha (sugestão do relatório dos testadores, 17/12/2026). Mostra as duas caixas de senha juntas. */
+  var VERSENHA = false;
+  function olho() {
+    var aberto = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var fechado = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    return '<button type="button" class="pwolho" id="lg_olho" aria-pressed="' + VERSENHA + '" aria-label="' + (VERSENHA ? "Esconder a senha" : "Mostrar a senha") + '">' + (VERSENHA ? fechado : aberto) + '</button>';
+  }
+  function trocarOlho() {
+    VERSENHA = !VERSENHA;
+    ["lg_s", "lg_s2"].forEach(function (k) { var x = el(k); if (x) x.type = VERSENHA ? "text" : "password"; });
+    var b = el("lg_olho"); if (b) { b.outerHTML = olho(); el("lg_olho").onclick = trocarOlho; }
+    var s = el("lg_s"); if (s) { s.focus(); try { s.setSelectionRange(s.value.length, s.value.length); } catch (e) {} }
+  }
   function el(id) { return document.getElementById(id); }
   function telaHtml() {
     var aviso = lsGet("app_aviso") || ""; lsDel("app_aviso");
@@ -170,14 +185,14 @@ window.APP = true;
         ? '<h2 style="margin:0">Criar uma senha nova</h2><p class="soft">Digite o e-mail da sua conta. Vamos enviar um link para você criar uma senha nova.</p>'
         : '<div class="seg" role="group" aria-label="Entrar ou criar conta" style="grid-template-columns:1fr 1fr"><button type="button" id="lg_e" aria-pressed="' + (MODO == "entrar") + '">Entrar</button><button type="button" id="lg_c" aria-pressed="' + (MODO == "criar") + '">Criar conta</button></div>') +
       '<label class="f">E-mail<input type="text" id="lg_m" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>' +
-      (MODO == "senha" ? '' : '<label class="f">Senha' + (MODO == "criar" ? ' (pelo menos 6 letras ou números)' : '') + '<input type="password" id="lg_s" autocomplete="' + (MODO == "criar" ? "new-password" : "current-password") + '"></label>') +
-      (MODO == "criar" ? '<label class="f">Repita a senha<input type="password" id="lg_s2" autocomplete="new-password"></label>' : '') +
+      (MODO == "senha" ? '' : '<label class="f">Senha' + (MODO == "criar" ? ' (pelo menos 6 letras ou números)' : '') + '<span class="pwbox"><input type="' + (VERSENHA ? "text" : "password") + '" id="lg_s" autocomplete="' + (MODO == "criar" ? "new-password" : "current-password") + '" autocapitalize="off" spellcheck="false">' + olho() + '</span></label>') +
+      (MODO == "criar" ? '<label class="f">Repita a senha<input type="' + (VERSENHA ? "text" : "password") + '" id="lg_s2" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>' : '') +
       '<button type="button" class="btn" id="lg_ok">' + (MODO == "criar" ? "Criar conta" : MODO == "senha" ? "Enviar link" : "Entrar") + '</button>' +
       (MODO == "entrar" ? '<button type="button" class="link" id="lg_esq" style="align-self:center">Esqueci a senha</button>' : '') +
       (MODO == "senha" ? '<button type="button" class="link" id="lg_volta" style="align-self:center">Voltar para Entrar</button>' : '') +
       '<div id="lg_msg" role="status">' + (aviso ? '<div class="status warn">' + aviso + '</div>' : '') + '</div></div>' +
       (MODO == "senha" ? '' : '<button type="button" class="btn line" id="lg_vis">Ver como funciona, sem criar conta</button><p class="soft small" style="text-align:center;margin-top:-4px">Abre com notas de exemplo. O que você fizer fica só neste celular.</p>') +
-      '<p class="soft small" style="text-align:center">Suas notas ficam na sua conta e só você vê. <a href="' + PAGINAS + '/privacidade.html" style="color:var(--acc);font-weight:700">Política de privacidade</a></p></div>';
+      '<p class="soft small" style="text-align:center">Suas notas ficam na sua conta e só você vê. ' + (MODO == "criar" ? 'Ao criar a conta, você concorda com os ' + '<a href="' + PAGINAS + '/termos.html" style="color:var(--acc);font-weight:700">Termos de uso</a>' + ' e a ' + '<a href="' + PAGINAS + '/privacidade.html" style="color:var(--acc);font-weight:700">Política de privacidade</a>' + '.' : '<a href="' + PAGINAS + '/termos.html" style="color:var(--acc);font-weight:700">Termos de uso</a>' + ' · ' + '<a href="' + PAGINAS + '/privacidade.html" style="color:var(--acc);font-weight:700">Política de privacidade</a>') + '</p></div>';
   }
   function msgLogin(t, k) { var e = el("lg_msg"); if (e) e.innerHTML = t ? '<div class="status ' + (k || "") + '">' + (k == "busy" ? '<span class="spin" aria-hidden="true"></span>' : '') + t + '</div>' : ""; }
   function traduz(e) {
@@ -229,6 +244,7 @@ window.APP = true;
     if (el("lg_esq")) el("lg_esq").onclick = function () { var v = el("lg_m").value; MODO = "senha"; desenhar(); el("lg_m").value = v; el("lg_m").focus(); };
     if (el("lg_volta")) el("lg_volta").onclick = function () { var v = el("lg_m").value; MODO = "entrar"; desenhar(); el("lg_m").value = v; };
     el("lg_ok").onclick = enviar;
+    if (el("lg_olho")) el("lg_olho").onclick = trocarOlho;
     if (el("lg_vis")) el("lg_vis").onclick = function () { limparLocal(); lsSet(K_VIS, "1"); lsSet("app_visita_ex", "1"); location.reload(); };
     ["lg_m", "lg_s", "lg_s2"].forEach(function (k) { var x = el(k); if (x) x.addEventListener("keydown", function (ev) { if (ev.key == "Enter") { ev.preventDefault(); enviar(); } }); });
   }

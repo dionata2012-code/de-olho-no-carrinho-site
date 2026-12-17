@@ -38,9 +38,12 @@
       var j = parsePortal(cands[i]);
       if (j && j.itens.length) { fromText(cands[i], "portal"); return; }
     }
-    CFG.diag = { quando: new Date().toISOString(), url: o && o.u || "", a: String(o ? o.a || "" : t).slice(0, 20000), b: String(o ? o.b || "" : "").slice(0, 20000) };
+    /* CPF e números de cartão saem do texto antes de guardar, como na foto (appSemDados). */
+    var limpa = window.appSemDados || function (x) { return String(x || ""); };
+    CFG.diag = { quando: new Date().toISOString(), url: o && o.u || "", a: limpa(String(o ? o.a || "" : t)).slice(0, 20000), b: limpa(String(o ? o.b || "" : "")).slice(0, 20000) };
     saveCfg();
-    msg("Não consegui ler os produtos dessa página. Guardei o texto lido na sua conta para o Claude analisar. Enquanto isso, use o PDF da consulta ou digite os itens.", "warn");
+    if (window.appRetrato) appRetrato("portal", (o ? (o.a || "") + "\n" + (o.b || "") : t));
+    msg("Não consegui ler os produtos dessa página. Guardei o texto lido na sua conta, sem CPF, para o Claude analisar. Enquanto isso, use o PDF da consulta ou digite os itens.", "warn");
   };
   window.appArquivo = function (r) { var e = document.getElementById("cm"); if (e) e.textContent = r === "ok" ? "Escolha onde salvar a planilha ou com quem compartilhar." : "Não consegui gerar a planilha."; };
   window.appVoltar = function () {
@@ -90,7 +93,7 @@
       em.innerHTML = '<div class="status"><span class="spin" aria-hidden="true"></span>Excluindo sua conta…</div>';
       window.appExcluirConta().catch(function (e) {
         b.removeAttribute("aria-disabled");
-        em.innerHTML = '<div class="status warn">' + (e && e.code === "unavailable" ? "Sem conexão com o servidor. Confira a internet e tente de novo." : "Não deu para excluir agora. Tente de novo; se continuar, escreva para dionata2012@gmail.com.") + '</div>';
+        em.innerHTML = '<div class="status warn">' + (e && e.code === "unavailable" ? "Sem conexão com o servidor. Confira a internet e tente de novo." : "Não deu para excluir agora. Tente de novo; se continuar, escreva para deolhonocarrinho@outlook.com.") + '</div>';
       });
     } else if (a === "sair") {
       if (b.getAttribute("data-ok") !== "1") { b.setAttribute("data-ok", "1"); b.textContent = "Toque de novo para sair"; return; }
@@ -249,8 +252,10 @@
   /* Rodapé de "Seus dados": versão instalada e botão para mandar sugestão por e-mail. */
   window.appRodape = function () {
     var corpo = "Minha sugestão para o De Olho no Carrinho:\n\n\n\n(Versão do app: " + (VER || "?") + ")";
-    var href = "mailto:dionata2012@gmail.com?subject=" + encodeURIComponent("Sugestão para o De Olho no Carrinho") + "&body=" + encodeURIComponent(corpo);
-    return '<a class="btn line" href="' + esc(href) + '">Enviar sugestão ou problema</a>' + (VER ? '<p class="soft small" style="text-align:center">Versão do app: ' + esc(VER) + '</p>' : '');
+    var href = "mailto:deolhonocarrinho@outlook.com?subject=" + encodeURIComponent("Sugestão para o De Olho no Carrinho") + "&body=" + encodeURIComponent(corpo);
+    /* "Avaliar o app": só para quem instalou pela Play Store; abre a página da loja. Nada de pedir avaliação no meio do uso. */
+    var aval = LOJA ? '<a class="btn line" href="https://play.google.com/store/apps/details?id=app.deolhonocarrinho">Avaliar o app na Play Store</a><p class="soft small" style="text-align:center;margin-top:-4px">Leva um minuto e ajuda outras pessoas a achar o app.</p>' : '';
+    return aval + '<a class="btn line" href="' + esc(href) + '">Enviar sugestão ou problema</a>' + (VER ? '<p class="soft small" style="text-align:center">Versão do app: ' + esc(VER) + '</p>' : '');
   };
 
   /* Aviso de versão nova: compara a versão instalada com a da tabela app_versao. */
@@ -667,6 +672,20 @@
     try { appRegistrarErro({ versao: VER, plataforma: window.Android ? "android" : "iphone", tela: String(window.V || ""), tipo: tipo, onde: lugar }).catch(function () {}); } catch (e) {}
   }
   window.appErroTeste = enviar; /* para os testes */
+  /* Retrato do formato: quando uma nota não é lida, manda só COMO o texto estava montado (quais marcas tinha e
+     o tamanho), nunca o que está escrito: sem produtos, preços, mercado, datas, CPF, chave nem números. */
+  var MARCAS = [["cod", /c[óo]digo\s*:/i], ["un", /\bun\s*:/i], ["qtde", /qtde\.?\s*:/i], ["vunit", /vl\.?\s*unit/i],
+    ["vtotal", /vl\.?\s*total/i], ["pagar", /valor\s+a\s+pagar/i], ["total", /valor\s+total|total\s+r\$/i],
+    ["chave", /chave\s+de\s+acesso/i], ["cnpj", /cnpj/i], ["robo", /n[ãa]o\s+sou\s+um\s+rob|turnstile|captcha/i],
+    ["aviso", /indispon[ií]vel|n[ãa]o\s+encontrad|tente\s+novamente/i]];
+  function retrato(fonte, texto) {
+    var t = String(texto || ""), n = t ? t.split(/\n/).length : 0;
+    var faixa = n < 10 ? "0-9" : n < 50 ? "10-49" : n < 200 ? "50-199" : "200+";
+    return "leitura " + String(fonte || "").replace(/[^a-z]/g, "").slice(0, 10) + ": " +
+      MARCAS.map(function (m) { return m[0] + "=" + (m[1].test(t) ? "s" : "n"); }).join(" ") + " linhas=" + faixa;
+  }
+  window.appRetratoTexto = retrato; /* para os testes */
+  window.appRetrato = function (fonte, texto) { enviar(retrato(fonte, texto), "retrato"); };
   window.addEventListener("error", function (ev) {
     if (!ev || ev.target !== window && ev.target && ev.target.tagName) return; /* falha de imagem ou script carregado: não é erro do app */
     enviar(String(ev.message || (ev.error && ev.error.name) || "").replace(/^Uncaught\s+/, ""), onde(ev.filename, ev.lineno, ev.colno));
@@ -721,8 +740,19 @@
   async function sincronizar() {
     if (BUSY || !ligado() || !(window.appLogado && appLogado()) || navigator.onLine === false) return 0;
     BUSY = true;
-    var env = enviados(), novos = appCodigosPares().filter(function (x) { return env.k[x.e] !== x.n; }), total = 0;
+    var env = enviados(), pares = appCodigosPares(), novos = pares.filter(function (x) { return env.k[x.e] !== x.n; }), total = 0;
+    /* Códigos que a pessoa desligou no app: saem também da base compartilhada. */
+    var atuais = {}; pares.forEach(function (x) { atuais[x.e] = 1; });
+    var tirar = Object.keys(env.k).filter(function (e) { return !atuais[e]; });
     try {
+      if (tirar.length && appCodigos.tirar) {
+        for (var t = 0; t < tirar.length; t += 500) {
+          var pt = tirar.slice(t, t + 500);
+          await appCodigos.tirar(pt);
+          pt.forEach(function (e) { delete env.k[e]; });
+          lsS(K, JSON.stringify(env));
+        }
+      }
       for (var i = 0; i < novos.length; i += 500) {
         var parte = novos.slice(i, i + 500);
         total += +(await appCodigos.enviar(parte)) || 0;
@@ -788,6 +818,7 @@
   function base64(blob) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1] || ""); }; r.onerror = no; r.readAsDataURL(blob); }); }
   /* CPF e números de cartão nunca ficam guardados no texto de diagnóstico */
   function semDados(t) { return String(t || "").replace(/\d{3}[.\s]?\d{3}[.\s]?\d{3}[-\s]?\d{2}/g, "###.###.###-##").replace(/(\d[ \d]{11,}\d)/g, function (x) { var d = x.replace(/\D/g, ""); return d.length == 44 && chaveOk(d) ? x : "#"; }); }
+  window.appSemDados = semDados; /* também usada no texto do portal */
   function lerTexto(t) {
     var j = parsePortal(t);
     if (!(j && j.itens.length)) { var c = parseCupom(t); if (c && c.itens.length) j = c; }
@@ -819,7 +850,7 @@
       }
       BUSY = false; render();
       if (!tot0.add && !tot0.dup) {
-        if (ultimo) { CFG.diag = { quando: new Date().toISOString(), url: "foto", a: semDados(ultimo).slice(0, 20000), b: "" }; saveCfg(); }
+        if (ultimo) { CFG.diag = { quando: new Date().toISOString(), url: "foto", a: semDados(ultimo).slice(0, 20000), b: "" }; saveCfg(); if (window.appRetrato) appRetrato("foto", ultimo); }
         msg("Não consegui ler os produtos nessa foto. Tente de novo mais perto, com boa luz e a nota bem reta" + (ultimo ? " (guardei o texto lido, sem CPF, para melhorar a leitura)" : "") + ". Se a nota tem QR code, use a aba Chave ou PDF.", "warn");
         return;
       }

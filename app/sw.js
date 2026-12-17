@@ -1,5 +1,5 @@
 /* De Olho no Carrinho: cópia do app para abrir sem internet (gerado por build_pwa.py). */
-var CACHE = "deolho-4323642372", ARQ = ["./", "index.html", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "app-pre.js?v=b8647d4e", "app-post.js?v=447c4675", "fontes/inter-bold.woff", "fontes/inter-medium.woff", "fontes/inter-regular.woff", "fontes/inter-semibold.woff", "fontes/sora.woff", "lib/jsQR.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/zxing.min.js"];
+var CACHE = "deolho-b9c5802afe", ARQ = ["./", "index.html", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "app-pre.js?v=a9b17970", "app-post.js?v=7b644120", "fontes/inter-bold.woff", "fontes/inter-medium.woff", "fontes/inter-regular.woff", "fontes/inter-semibold.woff", "fontes/sora.woff", "lib/jsQR.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/zxing.min.js"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARQ); }).then(function () { return self.skipWaiting(); }));
 });
